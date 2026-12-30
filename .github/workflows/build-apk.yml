@@ -1,0 +1,37 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download sources from Dropbox
+        env:
+          URL: "https://www.dropbox.com/scl/fi/87nxqekvzdxp20t1u6m2v/sp-client-kta.zip?rlkey=abq9kwjselzdk8jjmp2mrmt53&st=ap02y33n&dl=1"
+        run: |
+          curl -fL --retry 3 -o src.zip "$URL"
+          unzip -q src.zip -d src -x '__MACOSX/*'
+          rm src.zip
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Build
+        run: |
+          cd src/sp-client
+          rm -f local.properties
+          chmod +x gradlew
+          sed -i 's/\r$//' gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: apk
+          path: src/sp-client/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
